@@ -84,6 +84,7 @@ def test_bad_tool_calls_are_logged_and_survived(tmp_path):
                                    call("read_file", None, text="{broken"), say("I could not.")])
     tool_lines = [line for line in lines if line.get("mcp.method.name") == "tools/call"]
     assert end == "answered" and [line["error.type"] for line in tool_lines] == ["tool_error"] * 3
+    assert "could not read no/such.txt: No such file" in tool_lines[0]["gen_ai.tool.call.result"]
     assert tool_lines[2]["gen_ai.tool.call.arguments"] == "{broken"
 
 

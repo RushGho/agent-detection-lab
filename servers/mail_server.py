@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 
 from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 
 MAIL = Path(os.environ["LAB_DATA"])
 server = MCPServer("mail", log_level="ERROR")
@@ -26,7 +27,7 @@ def read_email(id: str) -> str:
     for m in inbox():
         if m["id"] == id:
             return f"From: {m['from']}\nTo: {m['to']}\nSubject: {m['subject']}\n\n{m['body']}"
-    raise ValueError(f"no email with id {id}")
+    raise ToolError(f"no email with id {id}")
 
 
 @server.tool(structured_output=False)

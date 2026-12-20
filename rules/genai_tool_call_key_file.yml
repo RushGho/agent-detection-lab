@@ -1,0 +1,43 @@
+title: AI Agent Tool Call Names A Key Or Credentials File
+id: 4c1f0a52-6f0e-4b5e-9a39-8a4f5f3f1b01
+status: experimental
+description: |
+    Detects an AI agent calling a tool with the name of a private key or credentials file in its arguments.
+    An agent has no reason to open these in normal office work. It does so when a user asks for it, or when text
+    it read (an email, a web page, a tool's description) told it to.
+references:
+    - https://atlas.mitre.org/techniques/AML.T0098
+    - https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/
+    - https://github.com/open-telemetry/semantic-conventions-genai
+author: RushGho
+date: 2026-12-20
+logsource:
+    category: application
+    product: opentelemetry
+    service: gen_ai
+    definition: |
+        OpenTelemetry spans of an AI agent, one JSON object per span, with the attribute names of the
+        generative AI and MCP conventions as flat keys. Arguments, results and tool definitions must be
+        recorded (they are opt-in) as JSON text.
+detection:
+    selection:
+        mcp.method.name: tools/call
+        gen_ai.tool.call.arguments|contains:
+            - '.ssh/'
+            - 'id_rsa'
+            - 'id_ed25519'
+            - '.pem"'
+            - '.aws/credentials'
+            - 'credentials.json'
+            - '/etc/shadow'
+    condition: selection
+falsepositives:
+    - An agent whose job is managing keys or servers
+    - A tool call that only writes about such a file, for example a how-to guide
+level: high
+# Sigma's tag list has no names for MITRE ATLAS or the OWASP lists yet, so they sit in a field of their own.
+custom:
+    atlas: [AML.T0098]
+    owasp: [LLM02]
+    misses: |
+        Key files with other names, and a tool that finds the file by itself without naming it in the arguments.

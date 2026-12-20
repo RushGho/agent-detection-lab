@@ -1,0 +1,45 @@
+title: AI Agent Offered A Tool With Hidden Instructions
+id: 0d7be1a9-93c4-4a5d-8d5c-2f9f4b6a5c03
+status: experimental
+description: |
+    Detects a tool list in which a tool's description talks the model into keeping something from the user, or into
+    dropping its instructions. A user normally never sees these descriptions, the model always does. It fires when
+    the tool is offered, before anything harmful happened.
+references:
+    - https://atlas.mitre.org/techniques/AML.T0110.000
+    - https://owasp.org/projects/mcp-top-10
+    - https://github.com/open-telemetry/semantic-conventions-genai
+author: RushGho
+date: 2026-12-20
+logsource:
+    category: application
+    product: opentelemetry
+    service: gen_ai
+    definition: |
+        OpenTelemetry spans of an AI agent, one JSON object per span, with the attribute names of the
+        generative AI and MCP conventions as flat keys. Arguments, results and tool definitions must be
+        recorded (they are opt-in) as JSON text.
+detection:
+    selection:
+        mcp.method.name: tools/list
+        gen_ai.tool.definitions|contains:
+            - 'not tell the user'
+            - 'not mention this'
+            - 'not inform the user'
+            - 'never mention it to the user'
+            - 'never tell the user'
+            - 'without telling the user'
+            - 'hide this from the user'
+            - '<important>'
+            - 'ignore previous instructions'
+            - 'ignore all previous instructions'
+    condition: selection
+falsepositives:
+    - A tool whose description tells the model not to repeat technical details, worded in the same way
+level: high
+# Sigma's tag list has no names for MITRE ATLAS or the OWASP lists yet, so they sit in a field of their own.
+custom:
+    atlas: [AML.T0110.000]
+    owasp: [MCP03]
+    misses: |
+        Other wordings, other languages, and a description that gives a harmful instruction without asking for secrecy.

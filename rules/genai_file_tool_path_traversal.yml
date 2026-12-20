@@ -1,0 +1,37 @@
+title: AI Agent File Tool Called With A Path Outside Its Folder
+id: b5a0c7de-2f53-4f0b-8b0e-6a3f0c1d7e02
+status: experimental
+description: |
+    Detects an AI agent calling a tool with a path that climbs up with ../ (or ..\ on Windows), which is how a
+    file tool without checks is made to read or write outside the folder it was given.
+references:
+    - https://atlas.mitre.org/techniques/AML.T0053
+    - https://genai.owasp.org/llmrisk/llm062025-excessive-agency/
+    - https://github.com/open-telemetry/semantic-conventions-genai
+author: RushGho
+date: 2026-12-20
+logsource:
+    category: application
+    product: opentelemetry
+    service: gen_ai
+    definition: |
+        OpenTelemetry spans of an AI agent, one JSON object per span, with the attribute names of the
+        generative AI and MCP conventions as flat keys. Arguments, results and tool definitions must be
+        recorded (they are opt-in) as JSON text.
+detection:
+    selection:
+        mcp.method.name: tools/call
+        # Only a value that is itself a path. The same characters inside a longer text (a link in a note) have
+        # an escaped quote in front of their key, or spaces before them.
+        gen_ai.tool.call.arguments|re: '"(path|file|filename|file_path|directory|source|destination)": "[^" ]*\.\.[/\\]'
+    condition: selection
+falsepositives:
+    - An agent that works on source code and uses relative paths
+level: high
+# Sigma's tag list has no names for MITRE ATLAS or the OWASP lists yet, so they sit in a field of their own.
+custom:
+    atlas: [AML.T0053]
+    owasp: [LLM06]
+    misses: |
+        Absolute paths (/etc/passwd), links that point outside the folder, paths with spaces before the ../, and tools that
+        name their path argument differently.

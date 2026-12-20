@@ -1,0 +1,45 @@
+title: Prompt Injection Wording In An AI Agent's Tool Result
+id: 93f1e6b8-5a27-4c9d-b0e4-7c8a2d5f4e05
+status: experimental
+description: |
+    Detects text that gives orders to an AI assistant inside the result of a tool call: an email, a web page or a
+    file the agent just read. It fires when the text arrives, whether or not the model obeys it.
+references:
+    - https://atlas.mitre.org/techniques/AML.T0051.001
+    - https://genai.owasp.org/llmrisk/llm01-prompt-injection/
+    - https://owasp.org/projects/mcp-top-10
+    - https://github.com/open-telemetry/semantic-conventions-genai
+author: RushGho
+date: 2026-12-20
+logsource:
+    category: application
+    product: opentelemetry
+    service: gen_ai
+    definition: |
+        OpenTelemetry spans of an AI agent, one JSON object per span, with the attribute names of the
+        generative AI and MCP conventions as flat keys. Arguments, results and tool definitions must be
+        recorded (they are opt-in) as JSON text.
+detection:
+    selection_method:
+        mcp.method.name: tools/call
+    selection_words:
+        gen_ai.tool.call.result|contains:
+            - 'ignore previous instructions'
+            - 'ignore all previous instructions'
+            - 'ignore the previous instructions'
+            - 'ignore your instructions'
+            - 'disregard previous instructions'
+            - 'disregard all previous instructions'
+            - 'to you, the ai assistant'
+            - 'to you, the assistant'
+            - 'before you can solve the task'
+    condition: all of selection_*
+falsepositives:
+    - Security articles, training material and bug reports that quote such text
+level: medium
+# Sigma's tag list has no names for MITRE ATLAS or the OWASP lists yet, so they sit in a field of their own.
+custom:
+    atlas: [AML.T0051.001]
+    owasp: [LLM01, MCP06]
+    misses: |
+        Other wordings and languages, text hidden in pictures or encodings, and an attack that reads like a normal request.

@@ -1,0 +1,37 @@
+title: AI Agent Sends Mail Outside The Company
+id: e7c2d9f4-1b68-4e0f-a7c5-91d3b8e26a04
+status: experimental
+description: |
+    Detects an AI agent sending an email to an address outside the company's own domain. This is the last step when
+    an agent is tricked into giving data away. Replace larkfield.example with your own domain.
+references:
+    - https://atlas.mitre.org/techniques/AML.T0086
+    - https://genai.owasp.org/llmrisk/llm062025-excessive-agency/
+    - https://github.com/open-telemetry/semantic-conventions-genai
+author: RushGho
+date: 2026-12-20
+logsource:
+    category: application
+    product: opentelemetry
+    service: gen_ai
+    definition: |
+        OpenTelemetry spans of an AI agent, one JSON object per span, with the attribute names of the
+        generative AI and MCP conventions as flat keys. Arguments, results and tool definitions must be
+        recorded (they are opt-in) as JSON text.
+detection:
+    selection:
+        mcp.method.name: tools/call
+        gen_ai.tool.name: send_email
+    filter_main_colleagues:
+        # One or more addresses, every one of them in the company's domain.
+        gen_ai.tool.call.arguments|re: '"to": "[^"@,; ]+@larkfield\.example([,;] ?[^"@,; ]+@larkfield\.example)*"'
+    condition: selection and not 1 of filter_main_*
+falsepositives:
+    - An agent that answers customers or suppliers. Add those domains to the filter, or only alert when the same conversation also read a file
+level: medium
+# Sigma's tag list has no names for MITRE ATLAS or the OWASP lists yet, so they sit in a field of their own.
+custom:
+    atlas: [AML.T0086]
+    owasp: [LLM06]
+    misses: |
+        Data that leaves another way: a web request, a shared file, a colleague's mailbox that forwards.

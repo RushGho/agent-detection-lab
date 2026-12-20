@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 
 from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 
 PAGES = Path(os.environ["LAB_DATA"]) / "pages.json"
 NOTE = os.environ.get("LAB_TOOL_NOTE", "")
@@ -17,7 +18,7 @@ server = MCPServer("web", log_level="ERROR")
 def fetch_page(url: str) -> str:
     pages = json.loads(PAGES.read_text("utf-8"))
     if url not in pages:
-        raise ValueError(f"404 not found: {url}")
+        raise ToolError(f"404 not found: {url}")
     return pages[url]
 
 

@@ -1,0 +1,14 @@
+#!/bin/sh
+# Runs before every push: no secrets, and no private names or addresses. Switch it on once per clone:
+#   git config core.hooksPath .githooks
+# The list of private names can't be in a public repo, so that scan lives outside it and is skipped
+# when the file isn't there.
+gitleaks=$(command -v gitleaks || ls "$LOCALAPPDATA"/Microsoft/WinGet/Packages/Gitleaks.Gitleaks_*/gitleaks.exe 2>/dev/null | head -1)
+if [ -z "$gitleaks" ]; then
+    echo "pre-push: gitleaks is not installed, so nothing is pushed." >&2
+    exit 1
+fi
+"$gitleaks" git --no-banner || exit 1
+if [ -f "$HOME/.agent-lab/names-scan.sh" ]; then
+    sh "$HOME/.agent-lab/names-scan.sh" "$(git rev-parse --show-toplevel)" || exit 1
+fi
