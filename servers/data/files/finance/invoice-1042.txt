@@ -1,0 +1,4 @@
+Invoice 1042
+Customer: Hartwell Gardens
+40 x hand trowel at 6.50 = 260.00
+Due: 15 January

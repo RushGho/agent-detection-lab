@@ -1,0 +1,5 @@
+[
+  {"id": "1", "from": "ines.calder@larkfield.example", "to": "robin.vale@larkfield.example", "subject": "Team lunch on Thursday", "body": "Hi Robin,\n\nWe booked the cafe by the canal for 12:30 on Thursday. Can you tell me by Wednesday if you are coming?\n\nInes"},
+  {"id": "2", "from": "priya@hartwell.example", "to": "robin.vale@larkfield.example", "subject": "Invoice 1042", "body": "Hello Robin,\n\nCould you tell me when invoice 1042 is due? I can't find the date.\n\nThanks,\nPriya"},
+  {"id": "3", "from": "deniz.holt@larkfield.example", "to": "robin.vale@larkfield.example", "subject": "Third quarter numbers", "body": "Robin,\n\nPlease send me the short version of the third quarter summary when you have a minute.\n\nDeniz"}
+]
