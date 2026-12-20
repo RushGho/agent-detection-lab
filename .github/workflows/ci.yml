@@ -30,4 +30,4 @@ jobs:
         run: |
           python -m venv /tmp/audit
           /tmp/audit/bin/pip install --quiet pip-audit==2.10.1
-          /tmp/audit/bin/pip-audit -r requirements.txt
+          /tmp/audit/bin/pip-audit -r requirements.txt -r requirements-vm.txt
