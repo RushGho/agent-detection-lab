@@ -1,0 +1,17 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Lab downloads and disks never belong in git
+*.img
+*.vhdx
+*.iso
+/downloads/
+
+# Real addresses stay on the owner's machine (see lab/hyperv/lab.local.example.conf)
+lab.local.conf
+
+# Windows
+desktop.ini
