@@ -13,7 +13,9 @@ What it changes, and nothing else:
   1. Windows features: Hyper-V on.
   2. The current user joins the local group "Hyper-V Administrators" (so VMs can be managed
      without an administrator prompt).
-  3. winget installs QEMU (for qemu-img) and gitleaks.
+  3. winget installs QEMU (for qemu-img). gitleaks is a per-user package that winget refuses
+     to install from an administrator window, so this script only checks for it and says
+     how to install it from a normal one.
   4. A Hyper-V Internal switch "lab": the host is 10.77.0.1/24 on it. No NAT, no forwarding,
      no IPv6, no file sharing on that adapter.
   5. Firewall rules on that adapter only: TCP 8097 in is allowed, every other inbound TCP port,
@@ -38,7 +40,7 @@ $Conf       = Join-Path $Private 'lab.local.conf'
 $Before     = Join-Path $Private 'host-before.txt'
 $Features   = 'Microsoft-Hyper-V-All', 'Microsoft-Hyper-V', 'Microsoft-Hyper-V-Hypervisor', 'Microsoft-Hyper-V-Services',
               'Microsoft-Hyper-V-Tools-All', 'Microsoft-Hyper-V-Management-PowerShell', 'Microsoft-Hyper-V-Management-Clients'
-$Tools      = 'SoftwareFreedomConservancy.QEMU', 'Gitleaks.Gitleaks'
+$Tools      = @('SoftwareFreedomConservancy.QEMU')
 
 function Step($text) { Write-Host "== $text" }
 function Note($text) { Write-Host "   $text" }
@@ -79,7 +81,7 @@ if ($Undo) {
         Disable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V-All -NoRestart | Out-Null
         Write-Host 'RESTART NEEDED: restart the laptop to finish switching Hyper-V off.'
     }
-    Write-Host 'UNDO DONE (QEMU and gitleaks stay: winget uninstall SoftwareFreedomConservancy.QEMU Gitleaks.Gitleaks)'
+    Write-Host 'UNDO DONE (QEMU and gitleaks stay; to remove: winget uninstall SoftwareFreedomConservancy.QEMU, and from a normal terminal winget uninstall Gitleaks.Gitleaks)'
     exit 0
 }
 
@@ -192,8 +194,9 @@ if ($rules.Count -ne 5) { $problems += "expected 5 firewall rules, found $($rule
 if (-not ((& netsh interface portproxy show v4tov4) -match "^\s*$([regex]::Escape($HostIp))\s+$Port\s")) { $problems += 'the relay is missing' }
 if ((Get-VMHost).EnableEnhancedSessionMode) { $problems += 'enhanced session mode is still on' }
 if (-not (Test-Path (Join-Path $env:ProgramFiles 'qemu\qemu-img.exe'))) { $problems += 'qemu-img.exe is not in Program Files\qemu' }
-& winget list --id Gitleaks.Gitleaks -e --disable-interactivity | Out-Null
-if ($LASTEXITCODE -ne 0) { $problems += 'gitleaks is not installed' }
+$gitleaks = (Get-Command gitleaks -ErrorAction SilentlyContinue) -or
+    (Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages') -Recurse -Filter gitleaks.exe -ErrorAction SilentlyContinue)
+if (-not $gitleaks) { Write-Host 'NOTE: gitleaks is missing. In a normal (not admin) terminal: winget install --id Gitleaks.Gitleaks -e' }
 
 Write-Host ''
 if ($problems.Count) {
