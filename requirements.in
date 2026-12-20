@@ -1,0 +1,7 @@
+# What the tests and CI install (the lab machine installs only requirements-vm.txt).
+# After a change here or in requirements-vm.in, rebuild the two pinned files with uv:
+#   uv pip compile --universal --python-version 3.12 --generate-hashes --no-annotate -o requirements.txt requirements.in
+#   uv pip compile --python-platform x86_64-manylinux_2_39 --python-version 3.12 --generate-hashes --no-annotate -c requirements.txt -o requirements-vm.txt requirements-vm.in
+-r requirements-vm.in
+pytest==9.2.0
+sigma-cli==4.2.0

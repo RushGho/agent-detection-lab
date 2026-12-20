@@ -1,0 +1,4 @@
+# What the agent and its tool servers need inside the lab machine.
+mcp==2.4.0
+opentelemetry-sdk==1.46.2
+PyYAML==6.0.5

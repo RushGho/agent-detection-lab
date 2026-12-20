@@ -1,0 +1,13 @@
+#cloud-config
+# First-boot settings of the lab machine. lab.ps1 fills in the lab's own SSH public key.
+# The user may use sudo without a password on purpose: the isolation test has to act as an attacker
+# who fully controls this machine, and nothing on it is worth protecting.
+users:
+  - name: lab
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: true
+    ssh_authorized_keys:
+      - "@LAB_KEY@"
+ssh_pwauth: false
+disable_root: true

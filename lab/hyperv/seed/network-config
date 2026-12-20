@@ -1,0 +1,12 @@
+# A fixed address and nothing else: no gateway and no DNS, so the machine only knows its own small
+# network. The card is matched by its address because its name can change.
+version: 2
+ethernets:
+  lab0:
+    match:
+      macaddress: "@LAB_MAC@"
+    dhcp4: false
+    dhcp6: false
+    accept-ra: false
+    link-local: []
+    addresses: [10.77.0.10/24]
