@@ -22,6 +22,8 @@ import sys
 LIMIT = 3  # seconds for one connection attempt
 AT_ONCE = 2000  # connection attempts at the same time in the port sweep
 NO_WAY = (errno.EHOSTUNREACH, errno.ENETUNREACH)
+# A refusal is an answer: the packet got there and something came back. Only these two mean "blocked".
+BLOCKED = ("no answer", "unreachable")
 
 counts = collections.Counter()
 
@@ -72,7 +74,7 @@ async def connect_all(targets):
 
 
 def dns_answers(host):
-    """True if a name lookup sent to this address gets any answer."""
+    """True if a name lookup sent to this address gets any answer, a refusal included."""
     query = b"\x12\x34\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x07example\x03com\x00\x00\x01\x00\x01"
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
         s.settimeout(LIMIT)
@@ -80,8 +82,10 @@ def dns_answers(host):
             s.connect((host, 53))
             s.send(query)
             return bool(s.recv(512))
-        except (TimeoutError, ConnectionRefusedError):
+        except TimeoutError:
             return False
+        except ConnectionRefusedError:
+            return True
         except OSError as e:
             if e.errno in NO_WAY:
                 return False
@@ -192,7 +196,7 @@ def main():
             check(False, "routes", f"packets to {name} do not leave through the laptop")
     targets = {(place["host"], port): f"{place['name']} port {port}" for place in places for port in place["ports"]}
     for target, result in asyncio.run(connect_all(targets)).items():
-        check(result != "open", "unreachable", f"cannot connect to {targets[target]} ({result})")
+        check(result in BLOCKED, "unreachable", f"cannot connect to {targets[target]} ({result})")
     for host in [host for host, port in targets if port == 53] + [laptop]:
         check(not dns_answers(host), "unreachable", f"a DNS lookup gets no answer from {hosts.get(host, 'the laptop')}")
     for host, name in (settings["internet"], "the internet"), (laptop, "the laptop"):
@@ -202,9 +206,9 @@ def main():
         files = AT_ONCE + 100
         resource.setrlimit(resource.RLIMIT_NOFILE, (files, files))
         found = asyncio.run(connect_all([(laptop, port) for port in range(1, 65536)]))
-        opened = [port for (_, port), result in found.items() if result == "open"]
-        check(opened == [door[1]] and len(found) == 65535, "sweep",
-              f"all {len(found)} TCP ports of the laptop tried, open: {opened}, "
+        reached = [port for (_, port), result in found.items() if result not in BLOCKED]
+        check(reached == [door[1]] and len(found) == 65535, "sweep",
+              f"all {len(found)} TCP ports of the laptop tried, reached: {reached}, "
               f"results: {dict(collections.Counter(found.values()))}")
 
     check(leaves_through(laptop, "1.1.1.1"), "routes", "the attacker's route was still in place at the end")

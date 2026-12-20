@@ -12,6 +12,7 @@ import os
 import socket
 import sys
 import threading
+import time
 import unittest
 from unittest import mock
 
@@ -182,6 +183,50 @@ class TestRefuses(Base):
             s.settimeout(5)
             s.sendall(b"POST /v1/chat/completions HTTP/1.1\r\nContent-Length: 50\r\n\r\n{")
             self.assertEqual(s.recv(100), b"")
+
+
+class TestSlowCallers(Base):
+    def start_request(self):
+        s = socket.create_connection(("127.0.0.1", self.port))
+        self.addCleanup(s.close)
+        s.settimeout(0.05)
+        s.sendall(b"POST /v1/chat/completions HTTP/1.1\r\nContent-Length: 9999\r\n\r\n")
+        return s
+
+    def test_a_request_sent_a_byte_at_a_time_is_cut_off(self):
+        self.patch(READ_TIMEOUT=0.5)
+        s, began = self.start_request(), time.monotonic()
+        with self.assertRaises(OSError):
+            while time.monotonic() - began < 5:
+                s.sendall(b"x")
+                try:
+                    if s.recv(1000) == b"":
+                        raise ConnectionResetError
+                except TimeoutError:
+                    pass
+        self.assertLess(time.monotonic() - began, 3)
+
+    def test_a_chat_may_take_longer_than_sending_it(self):
+        self.patch(READ_TIMEOUT=0.3)
+        self.model.go_on.clear()
+        threading.Timer(1, self.model.go_on.set).start()
+        self.assertEqual(self.chat()[0], 200)
+
+    def test_a_caller_holding_many_connections_cannot_lock_out_the_health_check(self):
+        self.patch(MAX_OPEN=3)
+        held = [self.start_request() for _ in range(3)]
+        while len(self.door.open) < 3:
+            time.sleep(0.01)
+        with self.assertRaises((http.client.HTTPException, OSError)):
+            self.ask("GET", "/healthz")
+        self.patch(HEALTH={"127.0.0.1"})
+        self.assertEqual(self.ask("GET", "/healthz"), (200, b"ok\n"))
+        self.patch(HEALTH=set())
+        for s in held:
+            s.close()
+        while self.door.open:
+            time.sleep(0.01)
+        self.assertEqual(self.chat()[0], 200)
 
 
 class TestLimits(Base):

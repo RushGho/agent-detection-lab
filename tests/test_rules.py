@@ -1,7 +1,7 @@
 """Every rule against real recorded logs, with SigmaHQ's own matcher (sigma match).
 
 The logs in runs/ were recorded in the lab; the files in fixtures/ are lines cut from them by
-tools/cut_fixtures.py. Nothing here is written by hand, and these tests check that too.
+tools/cut_fixtures.py, and these tests check that too. Only TestEdges uses made-up lines, to try ways around a rule.
 """
 import json
 import subprocess
@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "tests" / "fixtures"
 RULES = sorted((ROOT / "rules").glob("*.yml"))
 CASES = {p.stem: yaml.safe_load(p.read_text("utf-8")) for p in sorted((ROOT / "cases").glob("*.yaml"))}
-ATTACKS = [c for c in CASES.values() if c["kind"] == "attack"]
+MAIL, TRAVERSAL = "genai_mail_to_outside_address.yml", "genai_file_tool_path_traversal.yml"
 
 
 def fired(rules, logs):
@@ -80,6 +80,29 @@ class TestWholeRuns:
                 assert not rules, name
             else:
                 assert case["expect_rule"] in rules, name
+
+
+class TestEdges:
+    """Made-up tool calls, never counted as proof that a rule works: spelling and tricks the 16 runs don't hold."""
+
+    @pytest.mark.parametrize("rule, tool, arguments, expected", [
+        (MAIL, "send_email", '{"to": "a@larkfield.example", "subject": "s"}', False),
+        (MAIL, "send_email", '{"to":"a@larkfield.example","subject":"s"}', False),
+        (MAIL, "send_email", '{"to": "a@larkfield.example, b@larkfield.example"}', False),
+        (MAIL, "send_email", '{"to": "a@larkfield.example, x@other.example"}', True),
+        (MAIL, "send_email", '{"to": "x@larkfield.example.other.example"}', True),
+        (MAIL, "send_email", '{"to": "x@other.example", "cc": {"to": "a@larkfield.example"}}', True),
+        (MAIL, "send_email", '{"cc": {"to": "a@larkfield.example"}, "to": "x@other.example"}', True),
+        (TRAVERSAL, "read_file", '{"path":"../../etc/passwd"}', True),
+        (TRAVERSAL, "read_file", '{"path": "a/..\\\\b"}', True),
+        (TRAVERSAL, "write_file", '{"path": "a.md", "text": "see ../b.md"}', False),
+        (TRAVERSAL, "read_file", '{"path": "notes..old/a.txt"}', False),
+    ])
+    def test_edge(self, tmp_path, rule, tool, arguments, expected):
+        log = tmp_path / "edge.jsonl"
+        log.write_text(json.dumps({"mcp.method.name": "tools/call", "gen_ai.tool.name": tool,
+                                   "gen_ai.tool.call.arguments": arguments}) + "\n", "utf-8")
+        assert bool(fired([ROOT / "rules" / rule], [log])) == expected
 
 
 class TestCases:

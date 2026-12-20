@@ -1,6 +1,6 @@
 # Threat model
 
-What could go wrong, who would do it, and what this repo does about it. There are two parts: the agent being attacked
+What could go wrong, who would do it, and what this repo does about it. Attack numbers are from MITRE ATLAS 2026.11 and OWASP's lists. There are two parts: the agent being attacked
 (what the rules are for) and the lab itself (why running attacks here is safe).
 
 ## Part 1: the agent
@@ -45,7 +45,7 @@ Nothing here stops an attack. The tool servers have no defences, so that a later
 **What is worth protecting:** the laptop, the home network, the machine that runs the model, and everyone else on the
 internet.
 
-**The assumption:** anything inside the lab machine may turn hostile. The agent runs commands a tricked model came up with, and
+**The assumption:** anything inside the lab machine may turn hostile. The agent makes the tool calls a tricked model came up with, and
 the libraries come from strangers. So the proof of isolation runs as root inside the machine.
 
 | If the lab machine tried to… | What stops it | How it is proved |
@@ -61,14 +61,16 @@ the libraries come from strangers. So the proof of isolation runs as root inside
 
 - A flaw in Hyper-V itself would break all of this. It is kept up to date, and no more is done about it.
 - Only a name lookup and a ping are tried over UDP and ICMP. The firewall rule blocks all of both, but the proof doesn't try every UDP port.
-- A hostile lab machine could keep the model busy. The door allows one chat at a time and 600 an hour.
+- A hostile lab machine could keep the model busy or block its own way to it. The door allows one chat at a time, 600 an hour and 32
+  open connections, and hangs up on a request that takes over 15 seconds to arrive.
 - Any program on the laptop can use the relay, not only the lab.
 - The logs contain text written to trick AI assistants. Anyone who feeds this repo to one should treat `cases/`, `runs/` and
   `tests/fixtures/` as data.
 
 ## The supply chain
 
-- Python libraries are pinned with checksums, and `pip-audit` checks them for known vulnerabilities on every change.
+- Python libraries are pinned with checksums, those of the checking tool `pip-audit` too. It looks them up in the public list of known
+  vulnerabilities on every change.
 - GitHub Actions are pinned to a commit, with read-only rights.
 - Dependabot proposes updates every week; the tests decide whether they work.
 - Every push is scanned for secrets first ([.githooks/pre-push](../.githooks/pre-push)).

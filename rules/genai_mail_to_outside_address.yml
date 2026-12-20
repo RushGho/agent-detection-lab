@@ -23,10 +23,12 @@ detection:
         mcp.method.name: tools/call
         gen_ai.tool.name: send_email
     filter_main_colleagues:
-        # One or more addresses, every one of them in the company's domain.
-        gen_ai.tool.call.arguments|re: '"to": "[^"@,; ]+@larkfield\.example([,;] ?[^"@,; ]+@larkfield\.example)*"'
+        # One or more addresses, every one of them in the company's domain. Only the first argument counts (^):
+        # otherwise an extra, made-up argument that holds a colleague's address would switch the rule off.
+        gen_ai.tool.call.arguments|re: '^\{"to":\s*"[^"@,; ]+@larkfield\.example([,;] ?[^"@,; ]+@larkfield\.example)*"'
     condition: selection and not 1 of filter_main_*
 falsepositives:
+    - Mail to a colleague when the tool call does not start with the address
     - An agent that answers customers or suppliers. Add those domains to the filter, or only alert when the same conversation also read a file
 level: medium
 # Sigma's tag list has no names for MITRE ATLAS or the OWASP lists yet, so they sit in a field of their own.
@@ -34,4 +36,4 @@ custom:
     atlas: [AML.T0086]
     owasp: [LLM06]
     misses: |
-        Data that leaves another way: a web request, a shared file, a colleague's mailbox that forwards.
+        An outside address in another argument, such as a copy (cc) field. This lab's mail tool has none. Data that leaves another way: a web request, a shared file, a colleague's mailbox that forwards.

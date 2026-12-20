@@ -73,7 +73,8 @@ function Invoke-Vm {
     $start.RedirectStandardOutput = $true
     $start.RedirectStandardError = $true
     $process = [Diagnostics.Process]::Start($start)
-    $errors = $process.StandardError.ReadToEndAsync()
+    $errorText = New-Object char[] 65536
+    $errors = $process.StandardError.ReadBlockAsync($errorText, 0, $errorText.Length)
     $bytes = New-Object IO.MemoryStream
     $chunk = New-Object byte[] 65536
     $end = [DateTime]::UtcNow.AddSeconds($TimeoutSec)
@@ -93,7 +94,7 @@ function Invoke-Vm {
     }
     $raw = $bytes.ToArray()
     $all = [Text.Encoding]::UTF8.GetString($raw)
-    if ($errors.Wait(5000)) { $all += $errors.Result }
+    if ($errors.Wait(5000)) { $all += New-Object string($errorText, 0, $errors.Result) }
     $text = ($all -replace '[^\x20-\x7E\n]', '').TrimEnd()
     if (-not $problem -and $process.ExitCode -ne 0) { $problem = "exit code $($process.ExitCode)" }
     if ($problem -and -not $AllowFail) { throw "in the VM: $problem`: $text" }
@@ -212,6 +213,8 @@ function Get-TestSettings {
         $n++
         $refuse += @{ name = "laptop_address_$n"; host = $address; ports = @(135, 445, 3389) }
     }
+    # The laptop's side of the lab network: shows at every run that its firewall rules are still there.
+    $refuse += @{ name = 'laptop_lab_side'; host = $LaptopIp; ports = @(135, 445, 3389, 5985) }
     @{ laptop = $LaptopIp; door_port = $DoorPort; model = $Model; refused_model = $refusedModel
        internet = $internet.host; refuse = $refuse } | ConvertTo-Json -Depth 4
 }

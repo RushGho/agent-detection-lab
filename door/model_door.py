@@ -20,6 +20,7 @@ import http.client
 import http.server
 import json
 import os
+import socket
 import sys
 import threading
 import time
@@ -36,7 +37,8 @@ MAX_ANSWER = 4 * 1024 * 1024
 MAX_TOKENS = 2048
 MAX_AN_HOUR = 600
 MODEL_TIMEOUT = 300  # seconds for one chat
-READ_TIMEOUT = 15  # seconds a caller may stay silent
+READ_TIMEOUT = 15  # seconds a caller has to send its whole request
+MAX_OPEN = 32  # connections of the caller at the same time; more are dropped
 ADDRESS_WAIT = 60  # seconds to wait at start for the private network's address
 
 one_at_a_time = threading.Lock()
@@ -176,6 +178,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def setup(self):
         super().setup()
         self.began = time.monotonic()
+        self.server.sending[self.connection] = self.began + READ_TIMEOUT
 
     def decide(self):
         """The answer's bytes, or Refused. Who is asking comes first, then what for."""
@@ -188,7 +191,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             raise Refused(404, "no such address")
         if self.command != "POST" or self.path != CHAT:
             raise Refused(405, "method not allowed")
-        return ask_model(clean_request(self.body()))
+        data = self.body()
+        self.server.sending.pop(self.connection, None)  # all here: the model may take its time
+        return ask_model(clean_request(data))
 
     def body(self):
         length = self.headers.get("Content-Length", "")
@@ -241,6 +246,37 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 class Server(http.server.ThreadingHTTPServer):
     daemon_threads = True
+
+    def __init__(self, *args):
+        self.open = set()  # the caller's connections
+        self.sending = {}  # connection: when its whole request must have arrived
+        super().__init__(*args)
+
+    def verify_request(self, request, client_address):
+        # The health checker always gets in, however many connections the lab holds open.
+        if client_address[0] in HEALTH:
+            return True
+        if len(self.open) >= MAX_OPEN:
+            return False
+        self.open.add(request)
+        return True
+
+    def service_actions(self):
+        """Runs twice a second. Hangs up on a caller that sends its request a byte at a time: each byte
+        would start the socket's own time limit again."""
+        now = time.monotonic()
+        for link, limit in self.sending.copy().items():
+            if now > limit:
+                self.sending.pop(link, None)
+                try:
+                    link.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass  # it just ended by itself
+
+    def shutdown_request(self, request):
+        self.open.discard(request)
+        self.sending.pop(request, None)
+        super().shutdown_request(request)
 
     def handle_error(self, request, client_address):
         # The kind of error only: its text could hold part of a request.

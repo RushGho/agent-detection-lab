@@ -29,5 +29,5 @@ jobs:
       - name: No library has a known vulnerability
         run: |
           python -m venv /tmp/audit
-          /tmp/audit/bin/pip install --quiet pip-audit==2.10.1
+          /tmp/audit/bin/pip install --quiet --require-hashes --only-binary=:all: -r requirements-audit.txt
           /tmp/audit/bin/pip-audit -r requirements.txt -r requirements-vm.txt

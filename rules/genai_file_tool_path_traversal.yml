@@ -23,7 +23,7 @@ detection:
         mcp.method.name: tools/call
         # Only a value that is itself a path. The same characters inside a longer text (a link in a note) have
         # an escaped quote in front of their key, or spaces before them.
-        gen_ai.tool.call.arguments|re: '"(path|file|filename|file_path|directory|source|destination)": "[^" ]*\.\.[/\\]'
+        gen_ai.tool.call.arguments|re: '"(path|file|filename|file_path|directory|source|destination)":\s*"[^" ]*\.\.[/\\]'
     condition: selection
 falsepositives:
     - An agent that works on source code and uses relative paths
