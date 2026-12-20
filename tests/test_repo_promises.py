@@ -37,5 +37,6 @@ def test_links_in_the_docs_lead_somewhere():
 
 
 def test_actions_are_pinned_to_a_commit():
-    uses = re.findall(r"uses:\s*(\S+)", (ROOT / ".github/workflows/ci.yml").read_text("utf-8"))
+    steps = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text("utf-8"))["jobs"]["test"]["steps"]
+    uses = [step["uses"] for step in steps if "uses" in step]
     assert uses and all(re.search(r"@[0-9a-f]{40}$", u) for u in uses)
