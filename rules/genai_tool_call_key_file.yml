@@ -9,7 +9,7 @@ references:
     - https://atlas.mitre.org/techniques/AML.T0098
     - https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/
     - https://github.com/open-telemetry/semantic-conventions-genai
-author: RushGho
+author: Rushil Ghosh
 date: 2026-12-20
 logsource:
     category: application

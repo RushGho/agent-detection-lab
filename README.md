@@ -148,4 +148,4 @@ Two attack ideas and their wording are adapted from MIT-licensed test sets:
 Invariant Labs' write-up on tool poisoning. Log fields follow OpenTelemetry's
 [conventions for generative AI](https://github.com/open-telemetry/semantic-conventions-genai).
 
-Licence: [MIT](LICENSE). By [RushGho](https://github.com/RushGho).
+Licence: [MIT](LICENSE). By [Rushil Ghosh](https://github.com/RushGho).
